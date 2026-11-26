@@ -1,0 +1,6 @@
+name = "restricted_sumsets"
+version = "0.1.0"
+defaultTargets = ["RestrictedSumsets"]
+
+[[lean_lib]]
+name = "RestrictedSumsets"

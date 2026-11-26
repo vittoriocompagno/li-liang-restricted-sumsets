@@ -1,0 +1,10 @@
+import RestrictedSumsets.Basic
+import RestrictedSumsets.NoWraparound
+import RestrictedSumsets.IntervalShift
+import RestrictedSumsets.Theorem3
+
+#print axioms RestrictedSumsets.no_wraparound_lemma
+#print axioms RestrictedSumsets.right_shift_outside_formula
+#print axioms RestrictedSumsets.left_shift_outside_formula
+#print axioms RestrictedSumsets.gap_beats_missing_diagonals
+#print axioms RestrictedSumsets.theorem3_all_primes

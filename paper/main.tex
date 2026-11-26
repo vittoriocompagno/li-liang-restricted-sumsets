@@ -1,0 +1,396 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\rplus}{\widehat{+}}
+
+\title[On the Li--Liang Conjecture for Restricted Sumsets in $\mathbb{Z}_p$]{On the Li--Liang Conjecture for Critical Pairs of Restricted Sumsets in $\mathbb{Z}_p$}
+\author{Vittorio Compagno}
+\date{\today}
+
+\begin{document}
+
+\begin{abstract}
+Let $p$ be a prime and let $A,B\subset\Z_p$ be nonempty subsets with $|A|=k$, $|B|=l$, $l\ge 3$, $k\ge l+3$, and $k+2l\le p+1$.
+A pair $(A,B)$ is called \emph{critical} if its restricted sumset $A\rplus B=\{a+b:a\in A,\,b\in B,\,a\ne b\}$ attains the Alon--Nathanson--Ruzsa lower bound $|A\rplus B|=k+l-2$.
+Li and Liang (\texttt{arXiv:2609.10148v3}) refuted a conjecture of Liu and Qian and conjectured that every critical pair in the range $k+2l\le p+1$ consists of arithmetic progressions with a common difference, with $B$ a terminal segment of $A$.
+
+We establish four partial resolutions of the Li--Liang conjecture and extend its exhaustive computational verification from $p\le 13$ to $p\le 31$:
+\begin{enumerate}
+    \item We completely resolve the base case $l=3$, in fact for the sharper range $k\le p-4$ (which is best possible by the Li--Liang family at $k=p-3$). By the peeling lemma of Li and Liang, this unconditionally implies that every non-arithmetic critical pair with $l=4$, $k\ge 7$, and $k\le p-4$ is uniformly redundant.
+    \item For all $l\ge 3$ and $k+2l\le p+1$, we prove unconditionally that any non-arithmetic critical pair satisfies $\beta_{e_2-e_1}(A)\ge 3$ for every pair of distinct isolated points $e_1,e_2\in E$, ruling out all $2$-block counterexamples.
+    \item We prove (and machine-check in Lean~4) that for every prime $p\ge 17$, every $3$-AP-free subset $B\subset\Z_p$ of size $4$ satisfies $|2B-B|\ge 12$. This eliminates the top of the sumset band $|A+B|=p-1$ for $l=4$ across all primes and establishes that the $p=13$ example of Li and Liang is the unique boundary pair ($A+B=\Z_p$, $p=k+6$) for $l=4$ across all primes.
+    \item We prove (and machine-check in Lean~4) a short no-wraparound lemma for uniformly redundant pairs and combine it with inverse theorems of Hamidoune--R\o dseth, Hamidoune--Serra--Z\'emor, and Grynkiewicz to eliminate $|E|=2$ unconditionally for $l=4$ across all primes (and for all $l\ge 5$ under uniform redundancy), $|E|=3$ for $p\ge 53$ and $k+l\le p-6$, and $|E|\le\min(0.01l-1,\,k-l+1)$ under uniform redundancy.
+\end{enumerate}
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $p$ be a prime and $\Z_p=\Z/p\Z$.
+For nonempty subsets $A,B\subset\Z_p$ with $|A|=k$ and $|B|=l$, write $A+B=\{a+b:a\in A,\,b\in B\}$ and $A\rplus B=\{a+b:a\in A,\,b\in B,\,a\ne b\}$.
+Alon, Nathanson, and Ruzsa \cite{ANR1,ANR2} proved that if $k\ne l$, then $|A\rplus B|\ge\min\{p,k+l-2\}$.
+Following Li and Liang \cite{LL2026}, call $(A,B)$ \emph{critical} if $|A\rplus B|=k+l-2\le p-2$, and call $(A,B)$ \emph{arithmetic} if $A$ and $B$ are arithmetic progressions with a common difference and $B$ consists of the first $l$ or last $l$ terms of $A$.
+An element $x\in A\cap B$ is \emph{isolated} if $A\cap(2x-B)=\{x\}$; let $E$ denote the set of isolated points.
+By \cite[Lemma~3.3]{LL2026}, every critical pair satisfies
+\begin{equation}\label{eq:defect-id}
+    |A+B|=k+l-2+|E|,\qquad (A+B)\setminus(A\rplus B)=2E.
+\end{equation}
+
+Liu and Qian \cite{LQ2026} proved that if $l\ge 3$, $k\ge l+1$, $(A,B)$ is critical, and either $B$ is an arithmetic progression, or $A$ is an arithmetic progression and $k\ge l+3$, then $(A,B)$ is arithmetic.
+They conjectured that every critical pair with $l\ge 3$, $k\ge l+3$, and $k+l\le p$ is arithmetic.
+Li and Liang \cite{LL2026} disproved this conjecture by constructing an infinite family with $l=3$, $k=p-3$ ($p\ge 11$), and an exceptional pair at $p=13$ with $(k,l)=(7,4)$, both having $A+B=\Z_p$ and $k+2l\ge p+2$.
+Since $|A+B|\le |A\rplus B|+|A\cap B|\le k+2l-2$, the condition $k+2l\le p+1$ precludes $A+B=\Z_p$, leading to the following conjecture \cite[Conjecture~4.1]{LL2026}.
+
+\medskip
+\noindent\textbf{Conjecture (Li--Liang).}
+\emph{Let $p$ be a prime and $A,B\subset\Z_p$ with $|A|=k$, $|B|=l$, $l\ge 3$, $k\ge l+3$, and $k+2l\le p+1$. If $|A\rplus B|=k+l-2$, then $(A,B)$ is arithmetic.}
+\medskip
+
+By \cite[Proposition~4.2]{LL2026}, in this range $(A,B)$ is arithmetic if and only if $|E|=1$, i.e., $|A+B|=k+l-1$.
+A critical pair $(A,B)$ is \emph{uniformly redundant} if $A\rplus(B\setminus\{b\})=A\rplus B$ for every $b\in B$, equivalently if no element of $A\rplus B$ has a unique representation $a+b$ with $a\in A,b\in B,a\ne b$ \cite[Lemma~7.3]{LL2026}.
+For $t\in\Z_p\setminus\{0\}$, let $\beta_t(A)=k-|A\cap(A+t)|$ denote the number of maximal cyclic blocks of $A$ in step $t$.
+Li and Liang \cite[Lemma~7.1]{LL2026} proved that every critical pair satisfies $\beta_t(A)\le l$ for all $t\in B-B$, $t\ne 0$.
+
+Our main results are Theorems~\ref{thm:l3}, \ref{thm:no2block}, \ref{thm:2BmB}, and \ref{thm:nowrap} below.
+Theorem~\ref{thm:2BmB}, Lemma~\ref{lem:nowrap}, and the cyclic interval-shift identities used in Theorems~\ref{thm:l3} and \ref{thm:no2block} are formally verified in Lean~4 with no external dependencies and no \texttt{sorry}s; all exact algebraic and exhaustive computational checks are independently reproduced by the companion scripts \texttt{verify\_results.py} and \texttt{search\_sumset.cpp}.
+
+\section{Resolution of the base case $l=3$}\label{sec:l3}
+
+\begin{theorem}\label{thm:l3}
+Let $p$ be a prime and let $A,B\subset\Z_p$ with $|A|=k$, $|B|=3$, $k\ge 6$, and $k\le p-4$.
+If $|A\rplus B|=k+1$, then $(A,B)$ is arithmetic.
+\end{theorem}
+
+Note that the Li--Liang conjecture for $l=3$ assumes $k+6\le p+1$, i.e., $k\le p-5$.
+Theorem~\ref{thm:l3} extends this to $k\le p-4$, which is sharp in view of \cite[Theorem~2.1]{LL2026} at $k=p-3$.
+
+\begin{corollary}\label{cor:l4-uniform}
+Every non-arithmetic critical pair $(A,B)$ in $\Z_p$ with $|B|=4$, $|A|=k\ge 7$, and $k\le p-4$ (in particular, across the entire range $k+8\le p+1$) is uniformly redundant.
+\end{corollary}
+
+\begin{proof}
+If $A\rplus(B\setminus\{b\})\ne A\rplus B$ for some $b\in B$, then by \cite[Lemma~7.3]{LL2026} the pair $(A,B\setminus\{b\})$ is critical with $|B\setminus\{b\}|=3$, $|A|=k\ge 7\ge 6$, and $k\le p-4$.
+Theorem~\ref{thm:l3} implies that $A$ is an arithmetic progression, and then Liu--Qian \cite[Theorem~1.2(i)]{LL2026} forces $(A,B)$ to be arithmetic.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:l3}]
+Since $6\le k\le p-4$, we have $p\ge 11$. Assume for contradiction that $(A,B)$ is critical and not arithmetic.
+By Liu--Qian \cite[Theorem~1.2]{LL2026}, neither $A$ nor $B$ is an arithmetic progression.
+Since $k+3\le p-1$, Cauchy--Davenport gives $|A+B|\ge k+2$, and \cite[Theorem~5.2]{LL2026} rules out $|A+B|=k+2$.
+Hence $|A+B|\ge k+3$, so \eqref{eq:defect-id} gives $|E|\ge 2$.
+
+Choose two distinct elements of $E$ and apply an affine bijection on $\Z_p$ to send them to $0$ and $1$.
+Thus $0,1\in E\subseteq A\cap B$ and $B=\{0,1,c\}$.
+Since $B$ is not an arithmetic progression, $c\notin\{0,1,2,-1,2^{-1}\}$.
+By \cite[Lemma~7.1]{LL2026}, $r:=\beta_1(A)\le 3$; since $A$ is not an arithmetic progression, $r\in\{2,3\}$.
+From $0,1\in E$, we have
+\[
+    -1,\; 2,\; -c,\; 2-c \notin A.
+\]
+As $0,1\in A$ and $-1,2\notin A$, the block $\{0,1\}$ is one of the $r$ maximal cyclic intervals of $A$.
+Write the remaining $r-1$ maximal cyclic intervals of $A$ as $I_1=[u_1,v_1]$ (if $r=2$) or $I_1=[u_1,v_1]$, $I_2=[u_2,v_2]$ (if $r=3$), with integers $3\le u_1\le v_1\le p-2$ (and $v_1+2\le u_2\le v_2\le p-2$ when $r=3$).
+Set $L_j=|I_j|=v_j-u_j+1$, so $\sum_{j=1}^{r-1} L_j=k-2\ge 4$.
+
+Define $S:=A\rplus\{0,1\}$ and $J_j:=[u_j,v_j+1]\subseteq[3,p-1]$.
+Since $\{0,1\}\rplus\{0,1\}=\{1\}$, $I_j\cap\{0,1\}=\emptyset$, $1\notin[3,p-1]$, and $v_1+1<u_2$ (for $r=3$), the sets $\{1\}$ and $J_j$ are pairwise disjoint, giving
+\[
+    S=\{1\}\sqcup\bigsqcup_{j=1}^{r-1} J_j,\qquad |S|=k+r-2,\qquad 0,2\notin S.
+\]
+Put $W_c:=(A\setminus\{c\})+c\subseteq A\rplus B$. Then $|W_c\setminus S|=(k+1)-(k+r-2)=3-r$.
+
+\medskip
+\noindent\textbf{Case 1: $r=2$.}
+Applying the involution $x\mapsto 1-x$ if needed (which fixes $\{0,1\}$ and $E\supseteq\{0,1\}$ and sends $c\mapsto 1-c$), assume $3\le c\le (p-1)/2$.
+Here $A=\{0,1\}\sqcup I$ with $I=[u,v]\subseteq[3,p-2]$, $L=|I|=k-2\ge 4$, $J=[u,v+1]$, and $S=\{1\}\sqcup J$.
+Since $|W_c\setminus S|\le 1$, removing $\{1\}$ and (if $c\in I$) $\{2c\}$ gives $|(I+c)\setminus J|\le 3$.
+Lifting to $\Z$, the interval $[u+c,v+c]$ has $v+c<(p-2)+(p-1)/2<v+1+p$, while $[u,v+1]$ and $[u+p,v+1+p]$ are disjoint with gap $g:=p-L-1=p-k+1\ge 5$. Thus
+\[
+    |(I+c)\setminus J|=L-\max(0,L+1-c)-\max(0,L+c-p).
+\]
+Testing the four sign combinations of $(L+1-c,\,L+c-p)$ yields $L\ge 4$, $p-c\ge (p+1)/2\ge 6$, $g\ge 5$, or $c-1$.
+Hence $|(I+c)\setminus J|\le 3$ forces $L+1-c>0$, $L+c-p\le 0$, and $c\in\{3,4\}$, with $(I+c)\setminus J=\{v+2,\dots,v+c\}\pmod p$.
+\begin{itemize}
+    \item If $c=4$, equality $|(I+4)\setminus J|=3$ forces both $1\in\{v+2,v+3,v+4\}\pmod p$ and $4\in I$. As $v\le p-2$, this gives $v\in\{p-3,p-2\}$. Since $p\ge 11$, $4<p-4<v$, so $p-4\in[4,v]\subseteq I\subseteq A$, contradicting $-4\notin A$.
+    \item If $c=3$, since $p-3\notin A$ and $|I|\ge 4$, we have $v\le p-4$. Thus $(I+3)\setminus J=\{v+2,v+3\}\subseteq[5,p-1]$ does not contain $1$. To satisfy $|((I\setminus\{3\})+3)\setminus S|\le 1$, we need $2c=6\in\{v+2,v+3\}$, so $v\le 4$, contradicting $v=u+L-1\ge 6$.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Case 2: $r=3$ and $A+c\subseteq S$ (i.e., $c\notin A$ or $2c\in S$).}
+Since $|S|=k+1=|A\rplus B|$, we have $W_c\subseteq S$, and by hypothesis $A+c\subseteq S$.
+Thus $A+c=S\setminus\{w\}$ for a unique $w\in S$.
+Let the cyclic gaps of $A$ have lengths $G_1=u_1-2\ge 1$, $G_2=u_2-v_1-1\ge 1$, $G_3=p-1-v_2\ge 1$, so $G_1+G_2+G_3=p-k\ge 4$.
+The cyclic sequence of alternating (interval, gap) lengths of $A$ (and of $A+c$) is $(2,G_1,L_1,G_2,L_2,G_3)$.
+\begin{itemize}
+    \item If $G_2\ge 2$, then $S=\{1\}\sqcup J_1\sqcup J_2$ has three intervals of cyclic lengths $(1,L_1+1,L_2+1)$. Deleting $w$ leaves $3$ intervals iff $w$ is an endpoint of $J_1$ or $J_2$, yielding cyclic lengths $(1,L_1,L_2+1)$ or $(1,L_1+1,L_2)$. Comparing multisets with $\{2,L_1,L_2\}$ forces $\{L_1,L_2\}=\{1,k-3\}$ with $k-3\ge 3$. Since $1,2,k-3$ are distinct, $(1,k-3,2)$ and $(2,k-3,1)$ (respectively $(1,2,k-3)$ and $(2,1,k-3)$) have opposite cyclic orientations, contradiction.
+    \item If $G_2=1$, then $S=\{1\}\sqcup[u_1,v_2+1]$ has two intervals with gaps $G_1$ and $G_3$. To obtain $3$ intervals in $S\setminus\{w\}$, $w$ must be interior to $[u_1,v_2+1]$, splitting it into lengths $a,b\ge 1$ ($a+b=k-1$) separated by the gap $\{w\}$ of length $1$. The alternating lengths of $S\setminus\{w\}$ are $(1,G_1,a,1,b,G_3)$. Comparing $(1,a,b)$ with $(2,L_1,L_2)$ again gives $\{L_1,L_2\}=\{1,k-3\}$ with $k-3\ge 3$. Whether $(L_1,L_2)=(k-3,1)$ (forcing $a=2,b=k-3$) or $(L_1,L_2)=(1,k-3)$ (forcing $a=k-3,b=2$), matching the gaps adjacent to the unique interval of length $k-3\ge 3$ yields $G_1=G_3=1$. Hence $p-k=G_1+G_2+G_3=3$, contradicting $k\le p-4$.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Case 3: $r=3$, $c\in A$, and $2c\notin S$.}
+Then $2c\notin A\rplus B=S$, so $c\in E$, whence $E=B=\{0,1,c\}$.
+By affine symmetry of $E=\{0,1,c\}$, if $\beta_c(A)=2$ or $\beta_{c-1}(A)=2$, we reduce to Case 1.
+Thus $\beta_1(A)=\beta_c(A)=\beta_{c-1}(A)=3$.
+Since $W_c=(A+c)\setminus\{2c\}\subseteq S$ and $2c\notin S$, we have $|S\setminus(A+c)|=(k+1)-(k-1)=2$; write $S\setminus(A+c)=\{w_1,w_2\}$, so
+\[
+    A+c=(S\setminus\{w_1,w_2\})\sqcup\{2c\}.
+\]
+Since $0\notin A+c$ (as $-c\notin A$) and $A=\{0\}\sqcup(A\cap S)$, we have $A\setminus(A+c)\subseteq\{0,w_1,w_2\}$; since $|A\setminus(A+c)|=\beta_c(A)=3$, it follows that $w_1,w_2\in A\setminus\{0\}$.
+Similarly, $2\notin A+c$ (as $2-c\notin A$) and $A+1=\{2\}\sqcup(S\setminus\{u_1,u_2\})$, so $(A+1)\setminus(A+c)\subseteq\{2,w_1,w_2\}$; since $\beta_{c-1}(A)=3$, we get $w_1,w_2\in (A+1)\setminus\{2\}$.
+Hence
+\[
+    w_1,w_2\in A\cap(A+1)=\{1\}\sqcup[u_1+1,v_1]\sqcup[u_2+1,v_2].
+\]
+Observe two constraints on $A+c$: (i) since $\{0,1\}$ is an isolated maximal interval of $A$, $\{c,c+1\}$ is an isolated maximal interval of $A+c$, so $c-1,c+2\notin A+c$ and $2c$ is not adjacent to $\{c,c+1\}$ (as $c\notin\{-1,2\}$); (ii) since $0,2\notin S$ and $2c\notin\{0,2\}$, $2c$ is not adjacent to $1$.
+Let $I_a=[u_a,v_a]$ be the interval of $A$ containing $c$, and $I_b=[u_b,v_b]$ the other interval ($\{a,b\}=\{1,2\}$).
+
+\emph{Subcase 3a: $1\notin\{w_1,w_2\}$.}
+Then $\{1\}$ survives as an isolated singleton interval of $A+c$, so one of $I_1,I_2$ has length $1$ (call it $I_{\mathrm{s}}$) and the other has length $k-3\ge 3$ (call it $I_{\mathrm{l}}=[u_{\mathrm{l}},v_{\mathrm{l}}]$), and $w_1,w_2\in[u_{\mathrm{l}}+1,v_{\mathrm{l}}]$.
+\begin{itemize}
+    \item If $c\in I_{\mathrm{s}}$, then $I_{\mathrm{s}}=\{c\}$ and $J_{\mathrm{s}}=\{c,c+1\}$. We must have $G_2\ge 2$: if $J_{\mathrm{l}}$ touched the right of $J_{\mathrm{s}}$ ($u_{\mathrm{l}}=c+2$), then $c+2=u_{\mathrm{l}}\notin\{w_1,w_2\}$, contradicting $c+2\notin A+c$; if on the left ($v_{\mathrm{l}}+1=c-1$), then $c-1\notin A$ cannot lie in $\{w_1,w_2\}$, contradicting $c-1\notin A+c$. Deleting two interior points $w_1,w_2$ from $J_{\mathrm{l}}$ splits it into either $3$ intervals or $2$ intervals separated by a gap of size $2$, so $S\setminus\{w_1,w_2\}$ has at least $4$ intervals. Adding $2c$ cannot touch $\{1\}$ or $\{c,c+1\}$ and cannot bridge a gap of size $\ge 2$, giving $\beta_1(A+c)\ge 4$, contradiction.
+    \item If $c\in I_{\mathrm{l}}$ and $u_{\mathrm{l}}<c<v_{\mathrm{l}}$, then both $c-1$ and $c+2$ lie in $J_{\mathrm{l}}\subseteq S$, forcing $\{w_1,w_2\}=\{c-1,c+2\}$ (non-adjacent). Thus $J_{\mathrm{l}}\setminus\{w_1,w_2\}$ has $3$ intervals. If $G_2\ge 2$, $S\setminus\{w_1,w_2\}$ has $5$ intervals, so adding $2c$ leaves $\ge 4$ intervals. If $G_2=1$, $J_{\mathrm{s}}$ merges with one outer piece, leaving $4$ intervals ($\{1\}$, $\{c,c+1\}$, and two others); the two gaps separating those two others contain $\{c-1,c,c+1,c+2\}$ and $\{0,1,2\}$ respectively, so $2c$ cannot bridge them, giving $\beta_1(A+c)\ge 4$, contradiction.
+    \item If $c=u_{\mathrm{l}}$, then $|I_{\mathrm{l}}|\ge 3$ gives $c+2\in[u_{\mathrm{l}}+1,v_{\mathrm{l}}]$, forcing $w_1=c+2$ and $w_2\in[c+3,v_{\mathrm{l}}]$ (as $c+1\in A+c$). Also $J_{\mathrm{s}}$ cannot touch the left of $J_{\mathrm{l}}$ (else $c-1=v_{\mathrm{s}}+1\notin A$ cannot be deleted). If $w_2\ge c+4$, then $J_{\mathrm{l}}\setminus\{w_1,w_2\}$ splits into $3$ intervals, so even if $G_2=1$ (merging $J_{\mathrm{s}}$ on the right), $S\setminus\{w_1,w_2\}$ has $4$ intervals whose two pieces other than $\{1\},\{c,c+1\}$ are separated by $\{w_2\}\subseteq S$ (so $2c\ne w_2$) and by $\{0,1,2\}\cup\{c,c+1\}$, making $\beta_1(A+c)\ge 4$.
+    Thus $w_2=c+3\le v_{\mathrm{l}}$, so $c+1,c+3\in I_{\mathrm{l}}\subseteq A$, whence $2c+1,2c+3\in A+c$, and $J_{\mathrm{l}}\setminus\{w_1,w_2\}=\{c,c+1\}\sqcup[c+4,v_{\mathrm{l}}+1]$.
+    If $G_2=1$, then $I_1=I_{\mathrm{l}}$ and $I_2=I_{\mathrm{s}}$ (with $v_2\le p-2$), and $S\setminus\{w_1,w_2\}=\{1\}\sqcup\{c,c+1\}\sqcup[c+4,v_2+1]$. Keeping $\beta_1(A+c)=3$ without touching $\{1\}$, $\{c,c+1\}$, or $c+3=w_2$ forces $2c=v_2+2$. Since $2c\not\equiv 0$, $v_2\le p-3$, so $2c+1=v_2+3\in[v_2+3,p]\subseteq\Z_p\setminus(A+c)$, contradicting $2c+1\in A+c$.
+    If $G_2\ge 2$, then $S\setminus\{w_1,w_2\}$ has $4$ intervals $\{1\},\{c,c+1\},[c+4,v_{\mathrm{l}}+1],J_{\mathrm{s}}$, so $2c$ must merge $[c+4,v_{\mathrm{l}}+1]$ and $J_{\mathrm{s}}$. If $I_{\mathrm{s}}$ preceded $I_{\mathrm{l}}$, these two intervals would be separated by $\{0,1,2\}$ and $\{c,c+1,c+2,c+3\}$ on the two sides, impossible. Hence $I_1=I_{\mathrm{l}}$ and $I_2=I_{\mathrm{s}}$, with $2c=v_1+2=u_2-1$ and $J_2=\{2c+1,2c+2\}$. Since $v_2\le p-2$, $2c+3=v_2+2\in[v_2+2,p]\subseteq\Z_p\setminus(A+c)$, contradicting $2c+3\in A+c$.
+    \item If $c=v_{\mathrm{l}}$, note Case 3 uses only $c\notin\{0,1,2,-1,2^{-1}\}$. Applying $x\mapsto 1-x$ fixes $\{0,1\}$, maps $E$ to $\{0,1,1-c\}$, maps $S$ to $2-S$ (fixing $1\in S$), and turns $c=v_{\mathrm{l}}$ into $1-c=u'_{\mathrm{l}}$, reducing to the previous item.
+\end{itemize}
+
+\emph{Subcase 3b: $1\in\{w_1,w_2\}$.}
+Put $w_1=1$, so $w_2\in[u_1+1,v_1]\sqcup[u_2+1,v_2]$ and $A+c=((J_1\sqcup J_2)\setminus\{w_2\})\sqcup\{2c\}$.
+\begin{itemize}
+    \item If $u_a<c<v_a$, then $c-1,c+2\in J_a\subseteq S$ are distinct from $1$ (as $c\notin\{2,-1\}$), forcing $\{1,c-1,c+2\}\subseteq S\setminus(A+c)$, contradiction.
+    \item If $I_a=\{c\}$, then $2c$ is an isolated singleton of $A+c$. As in Subcase 3a, $G_2\ge 2$, so $w_2\in[u_b+1,v_b]$ splits $J_b$ into $2$ intervals, giving $3$ intervals in $(J_1\sqcup J_2)\setminus\{w_2\}$ and hence $\beta_1(A+c)=4$, contradiction.
+    \item If $c=u_a<v_a$, then $L_a\ne 2$ (if $I_a=\{c,c+1\}$, then $c+2=v_a+1\in J_a\setminus A$ cannot equal $w_2$, contradicting $c+2\notin A+c$). Hence $L_a\ge 3$, $c+1\in I_a$ (so $2c+1\in A+c$), $w_2=c+2$, and $J_b$ cannot touch the left of $J_a$ (else $c-1=v_b+1\notin A$ cannot be deleted). If $G_2=1$, then $(J_a\cup J_b)\setminus\{c+2\}$ has $2$ intervals, forcing $2c$ to be isolated in $A+c$, contradicting $2c+1\in A+c$. If $G_2\ge 2$, then $(J_a\sqcup J_b)\setminus\{c+2\}$ has three intervals $\{c,c+1\}$, $[c+3,v_a+1]$, and $J_b=[u_b,v_b+1]$. Since $2c$ is the left endpoint of $I_a+c$ ($|I_a|\ge 3$), it must attach to the left endpoint of $J_b$ (attaching to $c+3$ gives $2c=c+2\Rightarrow c=2$), so $2c\equiv u_b-1\pmod p$, $I_a+c=[u_b-1,v_b+1]$, and the remaining interval satisfies $I_b+c=[c+3,v_a+1]$. Comparing left endpoints of $I_b+c$ gives $u_b+c\equiv c+3\pmod p$, so $u_b\equiv 3\pmod p$. Combined with $u_b\equiv 2c+1\pmod p$, this yields $c\equiv 1\pmod p$, contradiction.
+    \item If $u_a<v_a=c$, symmetrically $L_a\ge 3$, $w_2=c-1$, $2c-1\in A+c$, and $J_b$ cannot touch the right of $J_a$. If $G_2=1$, $(J_a\cup J_b)\setminus\{c-1\}$ has $2$ intervals, forcing $2c$ isolated, contradicting $2c-1\in A+c$. If $G_2\ge 2$, $2c$ attaches to the right endpoint of $J_b$ ($2c\equiv v_b+2\pmod p$) and $I_b+c=[u_a,c-2]$; comparing right endpoints gives $v_b+c\equiv c-2\pmod p$, so $v_b\equiv -2\pmod p$, whence $2c\equiv 0\pmod p$, contradiction. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{No $2$-block counterexamples for any $l\ge 3$}\label{sec:no2block}
+
+\begin{theorem}\label{thm:no2block}
+Let $p$ be a prime and let $(A,B)$ be a non-arithmetic critical pair in $\Z_p$ with $|A|=k$, $|B|=l$, $l\ge 3$, $k\ge l+3$, and $k+2l\le p+1$.
+Then $|E|\ge 2$, and for every pair of distinct isolated points $e_1,e_2\in E$,
+\[
+    3\le \beta_{e_2-e_1}(A)\le l.
+\]
+\end{theorem}
+
+\begin{proof}
+By \cite[Proposition~4.2]{LL2026} we have $|E|\ge 2$, and by Liu--Qian neither $A$ nor $B$ is an arithmetic progression.
+Apply an affine map sending $e_1\mapsto 0$ and $e_2\mapsto 1$, so $0,1\in E\subseteq A\cap B$.
+By \cite[Lemma~7.1]{LL2026}, $2\le \beta_1(A)\le l$.
+Assume for contradiction that $\beta_1(A)=2$.
+
+Since $-1,2\notin A$ and $0,1\in A$, we have $A=\{0,1\}\sqcup I$ where $I=[u,v]\subseteq[3,p-2]$ has length $L=k-2\ge l+1$.
+Put $J=[u,v+1]$ and $S=A\rplus\{0,1\}=\{1\}\sqcup J$ ($|S|=k$).
+The gap $\Z_p\setminus J$ has size $g:=p-k+1\ge 2l$, and $p\ge k+2l-1\ge 3l+2$.
+Since $|(A\rplus B)\setminus S|=l-2$, every $c\in B\setminus\{0,1\}$ satisfies $|(I+c)\setminus J|\le (l-2)+2=l$.
+
+\smallskip
+\noindent\emph{Step 1 (Localization of $B$).}
+For $2\le c\le (p-1)/2$, lifting to $\Z$ gives
+\[
+    |(I+c)\setminus J|=L-\max(0,L+1-c)-\max(0,L+c-p).
+\]
+Since $L\ge l+1>l$, $p-c\ge(p+1)/2\ge (3l+3)/2>l$, and $g\ge 2l>l$, we must have $L+1-c>0$ and $L+c-p\le 0$, giving $c-1\le l$ (so $c\le l+1$) and $(I+c)\setminus J=[v+2,v+c]\pmod p$.
+For $(p+1)/2\le c\le p-1$, write $c=p-d$ with $1\le d\le (p-1)/2$; lifting $I-d$ gives
+\[
+    |(I-d)\setminus J|=L-\max(0,L-d)-\max(0,L+1+d-p).
+\]
+Since $L>l$, $p-d-1\ge(p-1)/2\ge(3l+1)/2>l$, and $g>l$, we must have $L-d>0$ and $L+1+d-p\le 0$, giving $d\le l$ and $(I-d)\setminus J=[u-d,u-1]\pmod p$.
+
+Identify $B$ with a subset of $[-d_{\max},c_{\max}]\subset\Z$, where $1\le c_{\max}\le l+1$ and $0\le d_{\max}\le l$, and set $T_R=[v+2,v+c_{\max}]\pmod p$ (empty if $c_{\max}=1$) and $T_L=[u-d_{\max},u-1]\pmod p$ (empty if $d_{\max}=0$).
+
+\smallskip
+\noindent\emph{Step 2 (Neither tail hits $1$).}
+If $1\in T_R$, then $v\le p-2$ forces $v+c_{\max}\ge p+1$, so $p-c_{\max}<v$, while $u=v-L+1\le(p-2)-(l+1)+1=p-l-2<p-c_{\max}$ (as $c_{\max}\le l+1$). Thus $p-c_{\max}\in I\subseteq A$, contradicting $-c_{\max}\notin A$ (from $0\in E$).
+If $1\in T_L$, then $u\ge 3$ forces $u-d_{\max}\le 1$, so $u<d_{\max}+2$, while $v=u+L-1\ge 3+(l+1)-1=l+3>d_{\max}+2$ (as $d_{\max}\le l$). Thus $d_{\max}+2\in I\subseteq A$, contradicting $2-(-d_{\max})\notin A$ (from $1\in E$).
+
+Because $1\notin T_R\cup T_L$, only $\{2c_{\max}\}$ (resp.\ $\{-2d_{\max}\}$) can be omitted from $T_R$ (resp.\ $T_L$) inside $(A\rplus B)\setminus S$, sharpening the bounds to $c_{\max}\le l$ and $d_{\max}\le l-1$.
+Since $|T_R|+|T_L|=(c_{\max}-1)+d_{\max}\le 2l-2<2l\le g$, the sets $\{1\},J,T_R,T_L$ are pairwise disjoint and $I+B=J\sqcup T_R\sqcup T_L$.
+
+\smallskip
+\noindent\emph{Step 3 (Gap vs.\ missing diagonals).}
+Let $\gamma:=(c_{\max}+d_{\max}+1)-l$ be the number of gaps of $B$ inside $[-d_{\max},c_{\max}]$. Since $B$ is not an arithmetic progression, $\gamma\ge 1$, and $|\{1\}\sqcup(I+B)|=k+l-2+\gamma$.
+Every element of $J$ lies in $I\rplus\{0,1\}\subseteq I\rplus B$.
+If $x\in T_R\setminus(I\rplus B)$, then $x=2b$ for some $b\in I\cap B$.
+If $b<c_{\max}$, then $a:=2b-c_{\max}$ satisfies $a<b\le v$ and $a\ge v+2-c_{\max}=u+(L+1-c_{\max})\ge u+2>u$, so $2b=a+c_{\max}\in I\rplus B$.
+Hence at most one element of $T_R$ (namely $2c_{\max}$) can be omitted; put $\delta_R=\mathbf{1}_{2c_{\max}\in T_R\setminus(I\rplus B)}$.
+Symmetrically, at most one element of $T_L$ (namely $-2d_{\max}$) can be omitted; put $\delta_L=\mathbf{1}_{-2d_{\max}\in T_L\setminus(I\rplus B)}$.
+
+If $\delta_R=1$, let $s\ge 0$ be the number of consecutive gaps of $B$ immediately below $c_{\max}$, so $b':=c_{\max}-(s+1)\in B$ (with $b'\ge 1$, as $1\in B$ and $c_{\max}\ge 2$). Then $a:=2c_{\max}-b'=c_{\max}+s+1\notin I$ while $a>c_{\max}\ge u$, forcing $c_{\max}+s+1\ge v+1$. As $v\ge l+3$ and $c_{\max}\le l$, we get $s\ge v-c_{\max}\ge 3$, giving at least $3$ gaps of $B$ in $(1,c_{\max})$.
+If $\delta_L=1$, then $p-d_{\max}\in I$ and $p-2d_{\max}\in T_L\subseteq[2,u-1]$. Let $t\ge 0$ be the number of consecutive gaps of $B$ immediately above $-d_{\max}$, so $b':=-d_{\max}+(t+1)\in B$ (with $b'\le 0$, as $0\in B$). Then $a:=-2d_{\max}-b'\equiv p-d_{\max}-t-1\notin I$ while $a<p-d_{\max}\le v$, forcing $p-d_{\max}-t-1\le u-1$. Since $u\le p-l-2$ and $d_{\max}\le l-1$, we get $t\ge p-d_{\max}-u\ge l+2-d_{\max}\ge 3$, giving at least $3$ gaps of $B$ in $(-d_{\max},0)$.
+
+As $(1,c_{\max})$ and $(-d_{\max},0)$ are disjoint, $\gamma\ge 3\delta_R+3\delta_L$.
+Together with $\gamma\ge 1$, this yields $\gamma>\delta_R+\delta_L$, so
+\[
+    |A\rplus B|\ge |\{1\}\sqcup(I\rplus B)|\ge k+l-2+\gamma-\delta_R-\delta_L\ge k+l-1,
+\]
+contradicting $|A\rplus B|=k+l-2$.
+\end{proof}
+
+\section{The top band and boundary uniqueness for $l=4$}\label{sec:topband}
+
+\begin{theorem}\label{thm:2BmB}
+For every prime $p\ge 17$, every $3$-AP-free subset $B\subset\Z_p$ of size $4$ satisfies $|2B-B|\ge 12$.
+\end{theorem}
+
+\begin{proof}
+After an affine map, write $B=\{0,1,c,d\}$ with $0,1,c,d$ pairwise distinct in $\Z_p$.
+Since $B$ is $3$-AP-free, the $12$ off-diagonal elements of $2B-B$,
+\[
+    -1,\;-c,\;-d,\;2,\;2-c,\;2-d,\;2c,\;2c-1,\;2c-d,\;2d,\;2d-1,\;2d-c,
+\]
+are disjoint from $B$.
+Thus $|2B-B|\le 11$ holds iff these $12$ linear forms take at most $7$ distinct values in $\Z_p$, which requires at least $5$ pairwise collisions (in fact, even at least $2$ distinct colliding pairs suffice).
+
+Consider all $\binom{12}{2}=66$ pairwise differences $f_i-f_j=\alpha c+\beta d+\gamma$ ($|\alpha|,|\beta|,|\gamma|\le 3$).
+Purely constant differences satisfy $|\gamma|\in\{1,2,3\}$ and cannot vanish modulo $p\ge 17$.
+Normalizing every remaining difference by dividing by $\gcd(|\alpha|,|\beta|,|\gamma|)\in\{1,2,3\}$ (invertible modulo $p\ge 17$) and fixing the leading sign produces $41$ equations: $5$ degenerate equations ($c=0$, $d=0$, $c=1$, $d=1$, $c=d$), all ruled out by $|B|=4$, and $36$ non-degenerate equations, each arising from a \emph{unique} pair $(i,j)$.
+
+Exact integer arithmetic (machine-checked in Lean~4 in \texttt{RestrictedSumsets/Theorem3.lean} and reproduced in \texttt{verify\_results.py}) verifies:
+\begin{enumerate}
+    \item Every pair of distinct parallel equations among the $36$ satisfies $0<\max(|\alpha_1\gamma_2-\alpha_2\gamma_1|,\,|\beta_1\gamma_2-\beta_2\gamma_1|)\le 8<11$, so no two distinct parallel equations hold simultaneously modulo any prime $p\ge 11$. Consequently, any two distinct colliding pairs $(i_1,j_1)\ne(i_2,j_2)$ yield two non-parallel equations among the $36$.
+    \item Every non-parallel pair among the $36$ equations has determinant $1\le |\det|=|\alpha_1\beta_2-\alpha_2\beta_1|\le 9<11$, so $\det\not\equiv 0\pmod p$ for all $p\ge 11$ and Cramer's rule determines $(\det\cdot c,\det\cdot d)\equiv(N_c,N_d)\pmod p$ uniquely.
+    \item Evaluating the scaled forms $v_i=f_i(N_c,N_d,\det)\in\Z$ at every non-parallel pair: either $(0,\det,N_c,N_d)$ fails distinctness or $3$-AP-freeness identically over $\Z$ (hence modulo every prime $p\ge 11$), or the $12$ values $v_i$ take at least $8$ distinct integer values and every nonzero difference satisfies $|v_i-v_j|\le 27<29$. Thus for every prime $p\ge 29$, distinct integer values remain distinct modulo $p$, giving $|2B-B|\ge 12$.
+    \item Direct verification modulo $p\in\{17,19,23\}$ confirms that every non-parallel pair either fails distinctness or $3$-AP-freeness or yields at least $8$ distinct off-diagonal values. (By contrast, $p=11$ admits $3$-AP-free sets with $|2B-B|=11$, and $p=13$ admits affine images of $\{0,1,3,9\}$ with $|2B-B|=10$.)
+\end{enumerate}
+Hence $|2B-B|\ge 12$ for all primes $p\ge 17$.
+\end{proof}
+
+\begin{corollary}\label{cor:top-and-boundary}
+\leavevmode
+\begin{enumerate}
+    \item In the Li--Liang conjecture for $l=4$ ($k\ge 7$, $k+8\le p+1$), no critical pair satisfies $|A+B|=p-1$.
+    \item For $l=4$ and $k\ge 7$, the $p=13$ pair of \cite[Example~2.3]{LL2026} is the unique critical pair (up to affine equivalence) with $A+B=\Z_p$ and $p=k+2l-2=k+6$ across all primes $p$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+For (1), $k+8\le p+1$ and $k\ge 7$ force $p\ge 17$. By \cite[Theorem~3.5]{LL2026}, $|A+B|=p-1$ implies $k=p-7$, $B\subseteq A$, and $A\cap((2B-B)\setminus B)=\emptyset$, so $B$ is $3$-AP-free and $|2B-B|\le 4+(p-k)=11$, contradicting Theorem~\ref{thm:2BmB}.
+For (2), by \cite[Theorem~6.1(iii)]{LL2026}, any such boundary pair has $B$ $3$-AP-free and $|2B-B|\le 3(4)-2=10$. By Theorem~\ref{thm:2BmB}, no such pair exists for $p\ge 17$, while $p=13$ was completely classified in \cite[Remark~2.5]{LL2026}.
+\end{proof}
+
+\section{No-wraparound lemma and elimination of small $|E|$}\label{sec:nowrap}
+
+\begin{lemma}[No-Wraparound Lemma]\label{lem:nowrap}
+Let $(A,B)$ be a uniformly redundant pair in $\Z_p$ with $|A|=k>l=|B|$ such that $A$ is not an arithmetic progression.
+Then $A$ and $B$ cannot be contained in arithmetic progressions with the same common difference of lengths $L_A$ and $L_B$ satisfying $L_A+L_B-1\le p$ and $L_B\le k$.
+\end{lemma}
+
+\begin{proof}
+Suppose such progressions exist. Apply an affine map so that the common difference is $1$, $A\subseteq[0,L_A-1]$ with $0,L_A-1\in A$, and $B\subseteq[b_{\min},b_{\max}]$ with $b_{\max}-b_{\min}+1=L_B$ and $b_{\min},b_{\max}\in B$.
+Since $L_A+L_B-1\le p$, addition in $A+B$ does not wrap around modulo $p$, so $b_{\min}+0$ and $b_{\max}+(L_A-1)$ each have a unique representation in $A+B$.
+By uniform redundancy, neither sum can lie in $A\rplus B$, so both representations must be diagonal: $b_{\min}=0$ and $b_{\max}=L_A-1$.
+Hence $L_B=L_A\ge k$. Since $L_B\le k$, we get $L_A=k$, so $A=[0,k-1]$ is an arithmetic progression, contradiction.
+\end{proof}
+
+\begin{theorem}\label{thm:nowrap}
+Let $p$ be a prime and let $(A,B)$ be a uniformly redundant critical pair in $\Z_p$ with $|A|=k$, $|B|=l$, $l\ge 4$, $k\ge l+3$, and $k+2l\le p+1$.
+\begin{enumerate}
+    \item $|E|\ne 2$ (equivalently $|A+B|\ne k+l$). In particular, by Corollary~\ref{cor:l4-uniform}, no critical pair with $l=4$, $k\ge 7$, $k+8\le p+1$ has $|E|=2$ for any prime $p$.
+    \item If $p\ge 53$ and $k+l\le p-6$ (which holds automatically for all $l\ge 7$, and for $l=4$ whenever $k\le p-10$), then $|E|\ne 3$.
+    \item If $r:=|E|-2\ge 0$ satisfies $r\le\min(0.01l-3,\,k-l-1)$ (equivalently $|E|\le\min(0.01l-1,\,k-l+1)$), then no such pair exists.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $(A,B)$ is non-arithmetic, neither $A$ nor $B$ is an arithmetic progression, and $p\ge 3l+2\ge 17$.
+
+\smallskip
+\noindent(1) Assume $|E|=2$, so $|A+B|=k+l$.
+If $k+l\le p-4$ (automatic for $l\ge 5$, and for $l=4$ when $k\le p-8$), then by Hamidoune--R\o dseth \cite[Theorem~1]{HR2000}, $A$ and $B$ lie in arithmetic progressions with the same common difference of lengths $L_A\le k+1$ and $L_B\le l+1$.
+Since $L_A+L_B-1\le k+l+1\le p-3<p$ and $L_B\le l+1<k$, this contradicts Lemma~\ref{lem:nowrap}.
+
+It remains to treat $l=4$, $k=p-7$ ($|A+B|=p-3$).
+Put $C:=-(\Z_p\setminus(A+B))$, so $|C|=3$ and $C+B\subseteq-(\Z_p\setminus A)$, giving $|C+B|\le p-k=7$.
+By Cauchy--Davenport $|C+B|\ge 6$, and $|C+B|=6\le p-2$ would force $B$ to be an arithmetic progression by Vosper's theorem.
+Hence $|C+B|=7=|C|+|B|\le p-10<p-4$ and $-(\Z_p\setminus A)=C+B$.
+By Hamidoune--R\o dseth \cite[Theorem~1]{HR2000} applied to $(C,B)$, $C$ and $B$ lie in arithmetic progressions with a common difference of lengths at most $4$ and $5$.
+After an affine map (since $B$ is not an arithmetic progression), $B\subseteq[0,4]$ with $0,4\in B$ and $C\subseteq[s,s+3]$ with $s,s+3\in C$ (as $|C+B|=7$).
+Then $C+B\subseteq[s,s+7]$ contains $s$ and $s+7$ and misses one interior element $x_0\in[s+1,s+6]$, so setting $v:=-s-8$ gives $A=I\sqcup\{a_0\}$ where $I=[v+9,v]$ has length $p-8\ge 9$, the gap is $[v+1,v+8]$, and $a_0=-x_0\in[v+2,v+7]$.
+
+Since $|I|\ge 9$ and $0,4\in B\subseteq[0,4]$, we have $I+B=[v+9,v+4]$ with complement $M_0=[v+5,v+8]$.
+As $|A+B|=p-3$, $a_0+B$ meets $M_0$ in a single element $z=a_0+b_0$, which has a unique representation in $A+B$.
+Uniform redundancy forces $b_0=a_0$ and $z=2a_0\in M_0$, so $a_0\in E\subseteq B\subseteq[0,4]$ and hence $2a_0\in[0,8]\cap M_0$.
+Because $|E|=2$, there is a second isolated point $e_2\in I\cap B$, so $2e_2\in I+B$ has only a diagonal representation in $I+B$.
+However, because $|I|\ge 9$ and $B$ contains $0,4$ and exactly two of $\{1,2,3\}$, every $y\in[v+11,v+2]$ has at least two representations in $I+B$ (for $y\in[v+11,v]$, $y-0\in I$ and at least one of $y-1,y-2\in I$ lies in $y-B$; for $y\in[v+1,v+2]$, $y-4\in I$ and at least one of $y-2,y-3\in I$ lies in $y-B$).
+Thus $2e_2\in\{v+9,v+10,v+3,v+4\}$.
+If $2e_2\in\{v+9,v+10\}$, the unique representation in $I+B$ uses $b=0$ (forcing $e_2=0$ and $v\in\{-9,-10\}\pmod p$); if $2e_2\in\{v+3,v+4\}$, it uses $b=4$ (forcing $e_2=4$ and $v\in\{4,5\}\pmod p$).
+Hence $M_0=[v+5,v+8]\subseteq[-5,-1]\cup[9,13]\pmod p$.
+For $p\ge 17$, $M_0\cap[0,8]=\emptyset$, contradicting $2a_0\in[0,8]\cap M_0$.
+
+\smallskip
+\noindent(2) If $|E|=3$, then $|A+B|=k+l+1\le p-5$, $|B|=l\ge 4$, $|A|=k\ge 7\ge 5$, and $p\ge 53$.
+By Hamidoune--Serra--Z\'emor \cite{HSZ2006}, $A$ and $B$ lie in arithmetic progressions with the same common difference of lengths $L_A\le k+2$ and $L_B\le l+2$.
+Then $L_A+L_B-1\le k+l+3\le p-3<p$ and $L_B\le l+2<k$, contradicting Lemma~\ref{lem:nowrap}.
+
+\smallskip
+\noindent(3) Here $|A+B|=k+l+r\le k+1.01l-3$, and $k+2l\le p+1$ together with $2r\le 0.02l-6<l-4$ gives $|A+B|\le p+1-l+r<p-r-3$.
+By Grynkiewicz \cite[Theorem~1.3]{Grynkiewicz2024}, $A$ and $B$ lie in arithmetic progressions with the same common difference of lengths $L_A\le k+r+1$ and $L_B\le l+r+1$.
+Then $L_A+L_B-1\le k+l+2r+1\le p+2-l+2r<p$ and $L_B\le l+r+1\le k$, contradicting Lemma~\ref{lem:nowrap}.
+\end{proof}
+
+\section{Computational verification}\label{sec:comp}
+
+Li and Liang \cite[Remark~2.5]{LL2026} checked their conjecture for $p\le 13$ (where no $(k,l)$ with $l\ge 4$ satisfies $k\ge l+3$ and $k+2l\le p+1$).
+Using a dual bitmask search over missing restricted-sum sets $M=\Z_p\setminus(A\rplus B)$ (implemented in \texttt{search\_sumset.cpp}), we exhaustively verified Conjecture~4.1 of \cite{LL2026} with zero counterexamples in the following ranges:
+\begin{itemize}
+    \item $p=17$ and $p=19$: all admissible $(k,l)$ across the full sumset band;
+    \item $p=23$: all $l\in\{3,4,5\}$ across the full band, and all $l\in\{3,\dots,7\}$ at the top band $|A+B|=p-1$;
+    \item $p=29$ ($l\le 7$) and $p=31$ ($l\le 6$): top band $|A+B|=p-1$.
+\end{itemize}
+Additionally, an exhaustive boundary check at $p=23$ for $l\in\{4,5,6\}$ and $p=k+2l-2$ found zero pairs with $A+B=\Z_{23}$, extending \cite[Remark~6.3]{LL2026}.
+
+\begin{thebibliography}{99}
+
+\bibitem{ANR1}
+N.~Alon, M.~B.~Nathanson, and I.~Z.~Ruzsa,
+\emph{Adding distinct congruence classes modulo a prime},
+Amer.\ Math.\ Monthly \textbf{102} (1995), 250--255.
+
+\bibitem{ANR2}
+N.~Alon, M.~B.~Nathanson, and I.~Z.~Ruzsa,
+\emph{The polynomial method and restricted sums of congruence classes},
+J.\ Number Theory \textbf{56} (1996), 404--417.
+
+\bibitem{Grynkiewicz2024}
+D.~J.~Grynkiewicz,
+\emph{The $3k-4$ theorem modulo a prime: high density for $A+B$},
+arXiv:2402.15028 (2024).
+
+\bibitem{HR2000}
+Y.~O.~Hamidoune and \O.~J.~R\o dseth,
+\emph{An inverse theorem mod $p$},
+Acta Arith.\ \textbf{92} (2000), 251--262.
+
+\bibitem{HSZ2006}
+Y.~O.~Hamidoune, O.~Serra, and G.~Z\'emor,
+\emph{On the critical pair theory in $\Z/p\Z$},
+Acta Arith.\ \textbf{121} (2006), 99--115.
+
+\bibitem{LL2026}
+J.~Li and X.~Liang,
+\emph{Inverse theorems and non-arithmetic critical pairs for restricted sumsets in $\Z_p$},
+arXiv:2609.10148v3 (2026).
+
+\bibitem{LQ2026}
+P.~Liu and G.~Qian,
+\emph{On the critical pairs of restricted sumsets in $\Z/p\Z$},
+Finite Fields Appl.\ \textbf{116} (2026), 102867.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,7 @@
+lean/.lake/
+search_sumset
+*.aux
+*.log
+*.out
+*.toc
+__pycache__/
